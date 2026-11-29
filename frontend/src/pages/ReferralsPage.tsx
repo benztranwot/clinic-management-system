@@ -59,8 +59,13 @@ function ReferralQueue({ userId, clinicId, canCreate }: { userId: string; clinic
     dialog.current?.close();
   }
 
-  const query = useQuery({
-    queryKey: ["referrals", userId, clinicId ?? "all", status, search, page],
+  const queueKey = ["referrals", userId, clinicId ?? "all", status, search.patient, search.service, search.clinic];
+  const query = useQuery<Awaited<ReturnType<typeof searchReferrals>>>({
+    queryKey: [...queueKey, page],
+    placeholderData: (previousData, previousQuery) =>
+      queueKey.every((value, index) => previousQuery?.queryKey[index] === value)
+        ? previousData
+        : undefined,
     queryFn: async ({ signal }) => {
       const accessToken = await getAccessTokenSilently();
       if (!accessToken) throw new Error("Auth0 did not return an access token.");
@@ -140,7 +145,7 @@ function ReferralQueue({ userId, clinicId, canCreate }: { userId: string; clinic
       ) : (
         <WorkspaceTable label="Referral queue" columns={["Patient", "Service and clinic", "Status", "Received"]}>
           {visible.map((referral) => (
-            <tr key={referral.publicId} className="workspace-action-row">
+            <tr key={referral.publicId} className="workspace-action-row" inert={query.isPlaceholderData}>
               <td>
                 <Link
                   to={{
@@ -167,7 +172,9 @@ function ReferralQueue({ userId, clinicId, canCreate }: { userId: string; clinic
           ))}
         </WorkspaceTable>
       )}
-      <WorkspacePagination itemCount={visible.length} page={page} pageSize={query.data.pageSize} count={total} hasMore={query.data.hasMore} busy={query.isFetching}
+      <WorkspacePagination itemCount={visible.length} page={query.data.page} pageSize={query.data.pageSize}
+        count={total} hasMore={query.data.hasMore} busy={query.isFetching}
+        loadingPage={query.isPlaceholderData ? page : undefined}
         label="Referral pages" onPage={value => {
           const next = new URLSearchParams(params);
           if (value === 1) next.delete("page"); else next.set("page", String(value));
