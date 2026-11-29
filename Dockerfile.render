@@ -1,0 +1,35 @@
+FROM node:24.22.3-bookworm-slim AS frontend
+WORKDIR /src/frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY frontend/ ./
+
+# Vite embeds only these public Auth0 values in the browser bundle.
+ARG VITE_AUTH0_DOMAIN
+ARG VITE_AUTH0_CLIENT_ID
+ARG VITE_AUTH0_AUDIENCE
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS api
+WORKDIR /src
+
+COPY backend/HealthcareApp.Api/HealthcareApp.Api.csproj backend/HealthcareApp.Api/
+COPY backend/HealthcareApp.Application/HealthcareApp.Application.csproj backend/HealthcareApp.Application/
+COPY backend/HealthcareApp.Domain/HealthcareApp.Domain.csproj backend/HealthcareApp.Domain/
+COPY backend/HealthcareApp.Infrastructure/HealthcareApp.Infrastructure.csproj backend/HealthcareApp.Infrastructure/
+RUN dotnet restore backend/HealthcareApp.Api/HealthcareApp.Api.csproj
+
+COPY backend/ backend/
+RUN dotnet publish backend/HealthcareApp.Api/HealthcareApp.Api.csproj \
+    --configuration Release --no-restore --output /app/publish -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS runtime
+WORKDIR /app
+ENV ASPNETCORE_HTTP_PORTS=10000 \
+    Hosting__ServeFrontend=true
+COPY --from=api /app/publish/ ./
+COPY --from=frontend /src/frontend/dist/ ./wwwroot/
+USER $APP_UID
+EXPOSE 10000
+ENTRYPOINT ["dotnet", "HealthcareApp.Api.dll"]
