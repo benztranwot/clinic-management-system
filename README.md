@@ -6,10 +6,23 @@ Clinic Management System is a full-stack demo for reviewing referrals, booking a
 
 ![React](https://img.shields.io/badge/React-20232a?style=flat&logo=react&logoColor=61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5a3cda?style=flat&logo=vite&logoColor=white)
+![React Router](https://img.shields.io/badge/React%20Router-9b1c31?style=flat&logo=reactrouter&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack%20Query-b83a2d?style=flat)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-0e7490?style=flat&logo=tailwindcss&logoColor=white)
+
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core%2010-512bd4?style=flat&logo=dotnet&logoColor=white)
-![SQL Server](https://img.shields.io/badge/SQL%20Server-9e2230?style=flat&logoColor=white)
+![Entity Framework Core](https://img.shields.io/badge/EF%20Core-512bd4?style=flat)
+![Azure SQL Database](https://img.shields.io/badge/Azure%20SQL-0078D4?style=flat)
 ![Auth0](https://img.shields.io/badge/Auth0-eb5424?style=flat&logo=auth0&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ed?style=flat&logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-135a9e?style=flat)
+![NGINX](https://img.shields.io/badge/NGINX-007a36?style=flat&logo=nginx&logoColor=white)
+![Render](https://img.shields.io/badge/Render-13181f?style=flat&logo=render&logoColor=white)
+
+![Playwright](https://img.shields.io/badge/Playwright-1d713b?style=flat)
+![xUnit](https://img.shields.io/badge/xUnit-3e2675?style=flat)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-185ca8?style=flat&logo=githubactions&logoColor=white)
 
 ## Visual preview
 
