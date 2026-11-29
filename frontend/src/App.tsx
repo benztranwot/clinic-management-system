@@ -171,7 +171,10 @@ function App() {
               </section>
           )} />}>
             <Route path="/" element={loadingWorkspace
-              ? <LoadingStatus>Loading your workspace…</LoadingStatus>
+              ? <LoadingStatus>
+                  Loading your workspace…
+                  <span className="block text-sm">If the hosted demo has been idle, Azure SQL may take about a minute to wake up.</span>
+                </LoadingStatus>
               : accountQuery.isError
                 ? <section className="workspace-panel space-y-3">
                     <h1 className="page-title">Unable to load your workspace</h1>
