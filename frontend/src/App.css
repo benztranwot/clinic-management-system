@@ -35,7 +35,9 @@
   background: var(--card);
 }
 
-.workspace-brand, .workspace-tools, .page-heading {
+.workspace-brand,
+.workspace-tools,
+.page-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -81,7 +83,8 @@
   display: none;
 }
 
-.header-trigger:hover, .header-disclosure[open] .header-trigger {
+.header-trigger:hover,
+.header-disclosure[open] .header-trigger {
   background: var(--muted);
 }
 
@@ -182,7 +185,8 @@
   gap: 0.35rem;
 }
 
-.workspace-nav a:hover, .workspace-nav a[aria-current="page"] {
+.workspace-nav a:hover,
+.workspace-nav a[aria-current="page"] {
   color: var(--link);
   background: var(--accent);
 }
@@ -216,7 +220,8 @@
   letter-spacing: -0.025em;
 }
 
-.app button, .workspace-button {
+.app button,
+.workspace-button {
   display: inline-block;
   padding: 0.55rem 0.85rem;
   border-radius: 0.45rem;
@@ -242,7 +247,8 @@
   cursor: default;
 }
 
-.app button:not(:disabled):hover, .workspace-button:hover {
+.app button:not(:disabled):hover,
+.workspace-button:hover {
   background: var(--primary-hover);
 }
 
@@ -341,7 +347,8 @@
   font-size: 0.875rem;
 }
 
-.queue-table th, .queue-table td {
+.queue-table th,
+.queue-table td {
   padding: 0.55rem 0.85rem;
   vertical-align: top;
 }
@@ -354,7 +361,8 @@
   border-top: 1px solid var(--border);
 }
 
-.queue-table tbody tr:hover, .queue-table tbody tr:focus-within {
+.queue-table tbody tr:hover,
+.queue-table tbody tr:focus-within {
   background: var(--muted);
 }
 
@@ -392,6 +400,36 @@
   margin-top: 0.2rem;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
+}
+
+@media (min-width: 64rem) {
+  .referral-queue-panel .queue-table {
+    line-height: 1.35;
+  }
+
+  .referral-queue-panel .queue-table :is(th, td) {
+    padding-block: 0.4rem;
+  }
+
+  .referral-queue-panel .queue-meta {
+    margin-top: 0.1rem;
+  }
+
+  .referral-queue-panel:has(> .workspace-pagination[data-full-page="true"])
+    > .queue-scroll {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+
+  .referral-queue-panel:has(> .workspace-pagination[data-full-page="true"])
+    .queue-table {
+    flex: 1 0 auto;
+  }
+
+  .referral-queue-panel .queue-table :is(th, td) {
+    vertical-align: middle;
+  }
 }
 
 .queue-empty {
@@ -454,7 +492,6 @@
   }
 }
 
-
 /* Compact lists remain readable at zoom and on narrow screens. */
 .workspace-pagination {
   display: flex;
@@ -478,7 +515,8 @@
   border-radius: 0.55rem;
   overflow-wrap: anywhere;
 }
-.appointment-card .workspace-button, .appointment-card button {
+.appointment-card .workspace-button,
+.appointment-card button {
   padding: 0.35rem 0.65rem;
 }
 .app button.booking-calendar-day {
@@ -497,7 +535,9 @@
   opacity: 1;
 }
 @media (min-width: 64rem) {
-  .appointment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appointment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 64rem) {
@@ -524,14 +564,18 @@
     background: var(--sidebar);
   }
 
-  .workspace .workspace-brand { font-size: 0.9375rem; }
+  .workspace .workspace-brand {
+    font-size: 0.9375rem;
+  }
   .workspace .workspace-nav {
     flex: 0 0 auto;
     flex-direction: column;
     align-items: stretch;
     gap: 0.35rem;
   }
-  .workspace .workspace-nav a { padding: 0.65rem; }
+  .workspace .workspace-nav a {
+    padding: 0.65rem;
+  }
   .workspace .workspace-tools {
     justify-content: space-between;
     margin-top: auto;
@@ -560,7 +604,9 @@
 .workspace .workspace-main > .workspace-panel {
   flex: 0 0 auto;
 }
-.workspace .workspace-main > .workspace-list-panel:has(> .workspace-pagination[data-full-page="true"]) {
+.workspace
+  .workspace-main
+  > .workspace-list-panel:has(> .workspace-pagination[data-full-page="true"]) {
   flex-grow: 1;
 }
 .workspace-list-panel {
@@ -590,8 +636,16 @@
   vertical-align: -0.15em;
   animation: loading-spin 0.9s linear infinite;
 }
-button .loading-spinner { margin-inline-end: 0.4rem; }
-@keyframes loading-spin { to { transform: rotate(360deg); } }
+button .loading-spinner {
+  margin-inline-end: 0.4rem;
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .loading-spinner { animation: none; }
+  .loading-spinner {
+    animation: none;
+  }
 }

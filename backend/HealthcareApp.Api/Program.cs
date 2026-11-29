@@ -2,14 +2,15 @@ using HealthcareApp.Api.Authorization;
 using HealthcareApp.Api.Data;
 using HealthcareApp.Api.Endpoints;
 using HealthcareApp.Api.Health;
+using HealthcareApp.Api.Hosting;
 using HealthcareApp.Api.Middleware;
 using HealthcareApp.Api.Security;
 using HealthcareApp.Api.Workspaces;
 using HealthcareApp.Application.Interfaces;
 using HealthcareApp.Application.Scheduling;
 using HealthcareApp.Infrastructure.Data;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -49,18 +50,24 @@ builder.Services.AddScoped<AppointmentAvailability>();
 // Each environment supplies its own tenant; no default tenant is built in.
 var auth0Authority = builder.Configuration["Auth0:Authority"];
 if (string.IsNullOrWhiteSpace(auth0Authority))
-    throw new InvalidOperationException("Auth0 authority is missing. Set Auth0:Authority (or Auth0__Authority).");
+    throw new InvalidOperationException(
+        "Auth0 authority is missing. Set Auth0:Authority (or Auth0__Authority)."
+    );
 
 var auth0Audience = builder.Configuration["Auth0:Audience"];
 if (string.IsNullOrWhiteSpace(auth0Audience))
-    throw new InvalidOperationException("Auth0 audience is missing. Set Auth0:Audience (or Auth0__Audience).");
+    throw new InvalidOperationException(
+        "Auth0 audience is missing. Set Auth0:Audience (or Auth0__Audience)."
+    );
 
 // Read the email profile only from the configured identity provider.
-builder.Services.AddHttpClient<Auth0EmailProfileClient>(client =>
-{
-    client.BaseAddress = new Uri(auth0Authority.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(15);
-}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder
+    .Services.AddHttpClient<Auth0EmailProfileClient>(client =>
+    {
+        client.BaseAddress = new Uri(auth0Authority.TrimEnd('/') + "/");
+        client.Timeout = TimeSpan.FromSeconds(15);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 // Validate bearer tokens issued by Auth0 for this API.
 builder
@@ -77,10 +84,17 @@ builder
         options.TokenValidationParameters.ValidAlgorithms = ["RS256"];
     });
 
-builder.Services.AddOptions<VisitorWorkspaceOptions>()
+builder
+    .Services.AddOptions<VisitorWorkspaceOptions>()
     .BindConfiguration("VisitorWorkspaces")
-    .Validate(value => value.MaximumWorkspaces is >= 1 and <= 10000, "Set the workspace limit between 1 and 10000.")
-    .Validate(value => value.MaximumDailyWorkspaces is >= 1 and <= 10000, "Set the daily workspace limit between 1 and 10000.")
+    .Validate(
+        value => value.MaximumWorkspaces is >= 1 and <= 10000,
+        "Set the workspace limit between 1 and 10000."
+    )
+    .Validate(
+        value => value.MaximumDailyWorkspaces is >= 1 and <= 10000,
+        "Set the daily workspace limit between 1 and 10000."
+    )
     .ValidateOnStart();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<WorkspaceAccess>();
@@ -94,7 +108,8 @@ builder.Services.AddApiRateLimiting();
 builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
 
 // The readiness check also confirms the database is reachable.
-builder.Services.AddHealthChecks()
+builder
+    .Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", timeout: TimeSpan.FromSeconds(5));
 
 var app = builder.Build();
@@ -152,6 +167,12 @@ app.UseStatusCodePages(context =>
         .ExecuteAsync(http);
 });
 
+var serveFrontend = app.Configuration.GetValue<bool>("Hosting:ServeFrontend");
+if (serveFrontend)
+{
+    app.UseHostedDemoFrontend(auth0Authority);
+}
+
 // Authenticate the caller before evaluating authorization requirements.
 app.UseAuthentication();
 app.UseRateLimiter();
@@ -159,17 +180,26 @@ app.UseAuthorization();
 app.UseMiddleware<WorkspaceSelectionMiddleware>();
 
 // Define a health route that shows the API is responding.
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
-    .DisableRateLimiting();
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).DisableRateLimiting();
 
 // Report whether the API can serve requests, including database access.
-app.MapHealthChecks("/api/health/ready", new HealthCheckOptions
+if (!serveFrontend)
 {
-    ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(new
-    {
-        status = report.Status == HealthStatus.Healthy ? "ok" : "unavailable",
-    }),
-}).DisableRateLimiting();
+    app.MapHealthChecks(
+            "/api/health/ready",
+            new HealthCheckOptions
+            {
+                ResponseWriter = (context, report) =>
+                    context.Response.WriteAsJsonAsync(
+                        new
+                        {
+                            status = report.Status == HealthStatus.Healthy ? "ok" : "unavailable",
+                        }
+                    ),
+            }
+        )
+        .DisableRateLimiting();
+}
 
 // Define a protected route for checking access-token authentication.
 app.MapGet("/api/auth/check", () => Results.Ok(new { message = "Authentication succeeded." }))

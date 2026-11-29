@@ -61,6 +61,7 @@ export default function AccountOnboardingPanel({ userId, onCheckAccess, checking
           {creation.isPending ? <Spinner /> : null}{creation.isPending ? "Creating workspace…" : "Create my workspace"}
         </button>
         {creation.isPending && <p role="status">Preparing your clinic records. This may take a moment.</p>}
+        <p className="text-sm">If the hosted demo has been idle, Azure SQL may take about a minute to wake up.</p>
       </> : <>
         <h1 id="account-onboarding-heading" className="page-title">
           {state.data.status === "ready" ? "Your account is ready" : "Email confirmed"}
