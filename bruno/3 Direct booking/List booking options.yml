@@ -1,0 +1,32 @@
+info:
+  name: List booking options
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/appointments/booking-options"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const option = res.getStatus() === 200 && res.getBody()[0];
+        if (option) {
+          bru.setVar("directServiceId", option.clinicalServicePublicId);
+          bru.setVar("directProviderId", option.providerPublicId);
+        }
+    - type: tests
+      code: |-
+        test("at least one service can be booked directly", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().length).to.be.above(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

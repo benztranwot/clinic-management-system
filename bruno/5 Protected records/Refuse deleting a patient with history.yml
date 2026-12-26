@@ -1,0 +1,25 @@
+info:
+  name: Refuse deleting a patient with history
+  type: http
+  seq: 1
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/patients/{{patientId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("a patient with visits and referrals is kept", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(res.getBody().message).to.contain("still has referrals, appointments");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

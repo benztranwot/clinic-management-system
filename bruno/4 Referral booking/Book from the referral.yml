@@ -1,0 +1,36 @@
+info:
+  name: Book from the referral
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/referrals/{{referralId}}/appointments"
+  body:
+    type: json
+    data: |-
+      {
+        "startUtc": "{{referralStart}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("referralAppointmentId", res.getBody().publicId);
+        }
+    - type: tests
+      code: |-
+        test("the visit is linked to the referral", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(res.getBody().referralPublicId).to.equal(bru.getVar("referralId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,25 @@
+info:
+  name: Cancel the visit
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/appointments/{{referralAppointmentId}}/cancel"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the visit is cancelled", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().status).to.equal("Cancelled");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

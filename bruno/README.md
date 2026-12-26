@@ -1,6 +1,6 @@
 # API requests in Bruno
 
-This [Bruno](https://www.usebruno.com/) collection walks through the main API workflows with fictional data. Each request checks its own response.
+This [Bruno](https://www.usebruno.com/) collection walks through the main API workflows with fictional data. Each request checks its own response. The files use Bruno's YAML format, so use Bruno 4 or later.
 
 | Folder | What it covers |
 | --- | --- |
@@ -16,8 +16,8 @@ This [Bruno](https://www.usebruno.com/) collection walks through the main API wo
 2. In Bruno, choose **Open Collection** and select this `bruno` folder.
 3. Select the **Local** environment. It uses `http://localhost:8080`. Change `baseUrl` to `http://localhost:5089` if you run the API without Docker.
 4. Sign in to the local app as the demo administrator. In the browser's developer tools, open **Network**, select a request to `/api/me`, and copy the value after `Bearer ` in its `Authorization` header.
-5. Paste it into the `accessToken` secret of the **Local** environment.
-6. Run the whole collection. Later requests use IDs saved by earlier ones, so keep the order.
+5. Open the **Local** environment's settings, paste the token next to `accessToken` in the **Secrets** tab, and save.
+6. Select **···** next to the collection, then **Run**. Later requests use IDs saved by earlier ones, so keep the order and leave **Run in parallel** off.
 
 The token needs these permissions: `read:clinics`, `read:patients`, `manage:patients`, `read:providers`, `read:services`, `read:provider-services`, `read:referrals`, and `manage:referrals`.
 

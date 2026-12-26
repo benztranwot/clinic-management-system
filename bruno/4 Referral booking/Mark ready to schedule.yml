@@ -1,0 +1,31 @@
+info:
+  name: Mark ready to schedule
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/referrals/{{referralId}}/status"
+  body:
+    type: json
+    data: |-
+      {
+        "status": "ReadyToSchedule"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the referral is ready", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().status).to.equal("ReadyToSchedule");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,43 @@
+info:
+  name: Register a patient
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/patients"
+  body:
+    type: json
+    data: |-
+      {
+        "firstName": "Sample",
+        "lastName": "{{patientLastName}}",
+        "dateOfBirth": "1990-04-12"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // A new made-up surname keeps repeated runs separate.
+        bru.setVar("patientLastName", "Example" + Date.now());
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("patientId", res.getBody().publicId);
+        }
+    - type: tests
+      code: |-
+        test("the patient is created", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(res.getBody().publicId).to.be.a("string");
+          expect(res.getBody().lastName).to.equal(bru.getVar("patientLastName"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
