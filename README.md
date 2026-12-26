@@ -144,6 +144,7 @@ To try **Create my workspace** locally, follow [visitor template setup](backend/
 | [Demo walkthrough](docs/demo.md)                                     | Private workspace enrollment, scheduling exercises, and role screenshots.  |
 | [Architecture and project layout](docs/architecture.md)              | Backend layers, frontend organization, and workspace behavior.             |
 | [API endpoints and pagination](docs/api.md)                          | Endpoint map, authentication rules, error responses, and paging contracts. |
+| [Bruno API collection](bruno/README.md)                              | Runnable patient, booking, and referral requests with response checks.       |
 | [Local setup and development checks](docs/setup.md)                  | Compose, Vite and LocalDB setup, administrator access, and test commands.  |
 | [Deployment checks](docs/deployment.md)                              | Host configuration, health checks, security controls, and smoke tests.     |
 | [Database setup](backend/database/README.md)                         | LocalDB migrations, connection configuration, and seeds.                   |

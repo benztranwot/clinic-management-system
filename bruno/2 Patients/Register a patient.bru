@@ -1,0 +1,38 @@
+meta {
+  name: Register a patient
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/patients
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "firstName": "Sample",
+    "lastName": "{{patientLastName}}",
+    "dateOfBirth": "1990-04-12"
+  }
+}
+
+script:pre-request {
+  // A new made-up surname keeps repeated runs separate.
+  bru.setVar("patientLastName", "Example" + Date.now());
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("patientId", res.getBody().publicId);
+  }
+}
+
+tests {
+  test("the patient is created", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().publicId).to.be.a("string");
+    expect(res.getBody().lastName).to.equal(bru.getVar("patientLastName"));
+  });
+}

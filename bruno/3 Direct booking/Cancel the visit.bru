@@ -1,0 +1,18 @@
+meta {
+  name: Cancel the visit
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/appointments/{{directAppointmentId}}/cancel
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("the visit is cancelled", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("Cancelled");
+  });
+}
