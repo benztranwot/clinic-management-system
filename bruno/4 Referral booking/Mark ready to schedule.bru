@@ -1,0 +1,24 @@
+meta {
+  name: Mark ready to schedule
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/referrals/{{referralId}}/status
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "status": "ReadyToSchedule"
+  }
+}
+
+tests {
+  test("the referral is ready", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("ReadyToSchedule");
+  });
+}

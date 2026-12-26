@@ -1,0 +1,26 @@
+meta {
+  name: Search patients
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/patients/search
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "lastName": "{{patientLastName}}",
+    "page": 1
+  }
+}
+
+tests {
+  test("only the new patient matches", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().totalCount).to.equal(1);
+    expect(res.getBody().items[0].publicId).to.equal(bru.getVar("patientId"));
+  });
+}

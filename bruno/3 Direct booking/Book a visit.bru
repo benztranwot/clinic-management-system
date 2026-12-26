@@ -1,0 +1,33 @@
+meta {
+  name: Book a visit
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/appointments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patientPublicId": "{{patientId}}",
+    "clinicalServicePublicId": "{{directServiceId}}",
+    "providerPublicId": "{{directProviderId}}",
+    "startUtc": "{{firstStart}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("directAppointmentId", res.getBody().publicId);
+  }
+}
+
+tests {
+  test("the visit is confirmed", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().status).to.equal("Confirmed");
+  });
+}

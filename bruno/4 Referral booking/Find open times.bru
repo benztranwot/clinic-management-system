@@ -1,0 +1,29 @@
+meta {
+  name: Find open times
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/referrals/{{referralId}}/booking-availability?providerPublicId={{referralProviderId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  providerPublicId: {{referralProviderId}}
+}
+
+script:post-response {
+  const slots = res.getStatus() === 200 ? res.getBody().days.flatMap((day) => day.slots) : [];
+  if (slots.length > 0) {
+    bru.setVar("referralStart", slots[0].startUtc);
+  }
+}
+
+tests {
+  test("an open time is available", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(bru.getVar("referralStart")).to.be.a("string");
+  });
+}

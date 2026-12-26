@@ -1,0 +1,32 @@
+meta {
+  name: Find open times
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/appointments/booking-availability?providerPublicId={{directProviderId}}&clinicalServicePublicId={{directServiceId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  providerPublicId: {{directProviderId}}
+  clinicalServicePublicId: {{directServiceId}}
+}
+
+script:post-response {
+  const slots = res.getStatus() === 200 ? res.getBody().days.flatMap((day) => day.slots) : [];
+  if (slots.length > 1) {
+    bru.setVar("firstStart", slots[0].startUtc);
+    bru.setVar("secondStart", slots[1].startUtc);
+  }
+}
+
+tests {
+  test("two open times are available", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(bru.getVar("firstStart")).to.be.a("string");
+    expect(bru.getVar("secondStart")).to.be.a("string");
+  });
+}

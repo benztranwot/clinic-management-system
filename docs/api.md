@@ -18,6 +18,7 @@ appointment ownership as appropriate to each route.
 The [endpoint mappings](../backend/HealthcareApp.Api/Endpoints) define the exact
 route parameters and authorization requirements. See the
 [local security guide](../backend/database/Security.md) for database and HTTP controls.
+The [Bruno collection](../bruno/README.md) has ready-made requests for the main workflows.
 
 ## Workspace lists
 

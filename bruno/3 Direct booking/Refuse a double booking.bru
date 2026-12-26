@@ -1,0 +1,26 @@
+meta {
+  name: Refuse a double booking
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/appointments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patientPublicId": "{{patientId}}",
+    "clinicalServicePublicId": "{{directServiceId}}",
+    "providerPublicId": "{{directProviderId}}",
+    "startUtc": "{{firstStart}}"
+  }
+}
+
+tests {
+  test("the same time cannot be booked twice", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
