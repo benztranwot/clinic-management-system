@@ -20,6 +20,7 @@ Clinic Management System is a full-stack demo for reviewing referrals, booking a
 ![Render](https://img.shields.io/badge/Render-13181f?style=flat&logo=render&logoColor=white)
 
 [![Bruno](https://img.shields.io/badge/Bruno-9d4b13?style=flat)](https://docs.usebruno.com/)
+[![Postman](https://img.shields.io/badge/Postman-b5401b?style=flat&logo=postman&logoColor=white)](https://www.postman.com/)
 ![Playwright](https://img.shields.io/badge/Playwright-1d713b?style=flat)
 ![xUnit](https://img.shields.io/badge/xUnit-3e2675?style=flat)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-185ca8?style=flat&logo=githubactions&logoColor=white)
