@@ -278,3 +278,21 @@ for (const patientCount of [23, 17]) {
     expect(unexpected).toEqual([]);
   });
 }
+
+test("blocked patient deletion explains why and keeps the patient open", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as Window & { __testScopes?: string }).__testScopes = "manage:patients";
+  });
+  const { unexpected, deletions } = await mockLists(page);
+  await page.route(`**/api/patients/${id(17)}`, route => route.request().method() === "DELETE"
+    ? route.fulfill({ status: 409, json: {} }) : route.fallback());
+  await page.goto(`/patients/${id(17)}`);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Delete patient", exact: true }).click();
+
+  await expect(page.getByRole("alert")).toHaveText(
+    "This patient still has referrals, appointments or a linked account and cannot be deleted.");
+  await expect(page.getByRole("heading", { name: "Patient details", exact: true })).toBeVisible();
+  expect(deletions).toEqual([]);
+  expect(unexpected).toEqual([]);
+});

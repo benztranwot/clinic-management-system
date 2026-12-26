@@ -198,6 +198,105 @@ public class PatientAuthorizationTests
         }
     }
 
+    [Theory]
+    [InlineData("Referral")]
+    [InlineData("Appointment")]
+    [InlineData("Account")]
+    public async Task DeletePatient_WithLinkedRecord_ReturnsConflictAndKeepsPatient(string linkedRecord)
+    {
+        using var tokens = new TestJwtIssuer();
+        await using var factory = new HealthcareApiFactory();
+        await using var configuredFactory = tokens.CreateFactory(factory);
+        using var client = configuredFactory.CreateClient();
+        await using var scope = configuredFactory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HealthcareDbContext>();
+
+        // Verify the database target before creating or deleting anything.
+        var connection = db.Database.GetDbConnection();
+        Assert.Equal(@"(localdb)\MSSQLLocalDB", connection.DataSource);
+        Assert.Equal(factory.DatabaseName, connection.Database);
+
+        try
+        {
+            await db.Database.MigrateAsync();
+            var patient = new Patient
+            {
+                FirstName = "Taylor",
+                LastName = "Demo",
+                DateOfBirth = new DateOnly(1990, 5, 10),
+            };
+            var clinic = new Clinic
+            {
+                Name = "Delete Test Clinic",
+                Address = "100 Test Avenue",
+                TimeZoneId = "America/Chicago",
+            };
+            var account = new AppAccount { Issuer = TestJwtIssuer.Issuer, Subject = "auth0|delete-patient-test" };
+            db.AddRange(patient, clinic, account);
+            await db.SaveChangesAsync();
+
+            var provider = new Provider { ClinicId = clinic.Id, FirstName = "Beth", LastName = "Demo" };
+            var service = new ClinicalService { ClinicId = clinic.Id, Name = "Annual Physical" };
+            db.AddRange(provider, service);
+            await db.SaveChangesAsync();
+
+            db.ProviderServices.Add(new ProviderService
+            {
+                ProviderId = provider.Id,
+                ClinicalServiceId = service.Id,
+                ClinicId = clinic.Id,
+            });
+            await db.SaveChangesAsync();
+
+            // Link only one kind of record so each case has a single reason to block deletion.
+            switch (linkedRecord)
+            {
+                case "Referral":
+                    db.Referrals.Add(new Referral
+                    {
+                        PatientId = patient.Id,
+                        ClinicalServiceId = service.Id,
+                        AssignedProviderId = provider.Id,
+                        ReferringProviderName = "Dr. Demo",
+                        Reason = "Fictional referral for delete test",
+                    });
+                    break;
+                case "Appointment":
+                    db.Appointments.Add(new Appointment
+                    {
+                        PatientId = patient.Id,
+                        ClinicalServiceId = service.Id,
+                        ProviderId = provider.Id,
+                        StartUtc = new DateTimeOffset(2030, 1, 7, 14, 0, 0, TimeSpan.Zero),
+                        BookedByAppAccountId = account.Id,
+                    });
+                    break;
+                case "Account":
+                    account.PatientId = patient.Id;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(linkedRecord));
+            }
+            await db.SaveChangesAsync();
+
+            tokens.Authorize(client, "manage:patients");
+            using var response = await client.DeleteAsync($"/api/patients/{patient.PublicId}");
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(
+                "This patient still has referrals, appointments or a linked account.",
+                body.GetProperty("message").GetString()
+            );
+            Assert.True(await db.Patients.AnyAsync(saved => saved.Id == patient.Id));
+        }
+        finally
+        {
+            // Remove this test's temporary database, including after a failure.
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
     // Check every demographic field when inspecting the saved patient.
     private static void AssertDemographics(
         Patient patient,

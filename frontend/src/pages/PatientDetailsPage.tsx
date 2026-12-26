@@ -114,7 +114,7 @@ function PatientDetails({
 
   let deleteError = "Unable to confirm deletion. Check the list before trying again.";
   if (deleteStatus === 409) {
-    deleteError = "This patient still has referrals and cannot be deleted.";
+    deleteError = "This patient still has referrals, appointments or a linked account and cannot be deleted.";
   } else if (deleteStatus === 404) {
     deleteError = "This patient is no longer available. Return to the patient list.";
   } else if (deleteStatus === 403) {

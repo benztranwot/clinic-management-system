@@ -239,8 +239,8 @@ public static class PatientEndpoints
         }
         catch (SqlException exception) when (exception.Number == 547)
         {
-            // Return 409 when a referral still references this patient.
-            return Results.Conflict(new { message = "This patient still has referrals." });
+            // Return 409 when a referral, appointment or account still references this patient.
+            return Results.Conflict(new { message = "This patient still has referrals, appointments or a linked account." });
         }
     }
 }
