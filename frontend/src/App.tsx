@@ -124,13 +124,26 @@ function App() {
   const userId = signedIn && !isRedirecting ? user?.sub : undefined;
   const accountQuery = useReferralAccount(userId);
   const account = accountQuery.isSuccess ? accountQuery.data.account : undefined;
-  const loadingWorkspace = accountQuery.isPending;
-  // Hold every page back while the account request is being retried.
-  const waitingForDatabase = loadingWorkspace && accountQuery.failureCount > 0;
+  // Open pages only after the first account response, so a retry never removes a page in use.
+  const loadingWorkspace = Boolean(userId) && accountQuery.isPending;
   const needsOnboarding = signedIn && !isRedirecting && accountQuery.isError
     && accountQuery.error instanceof ReferralRequestError && accountQuery.error.status === 403;
   const patientOnly = Boolean(account?.patientPublicId && !account.isAdministrator && account.memberships.length === 0);
   const homePath = accountQuery.isSuccess ? (patientOnly ? "/my-referrals" : "/referrals") : "/";
+  const workspaceError = (
+    <section className="workspace-panel space-y-3">
+      <h1 className="page-title">Unable to load your workspace</h1>
+      <p role="alert">We couldn’t load your account. Please try again.</p>
+      <button
+        type="button"
+        disabled={accountQuery.isFetching}
+        onClick={() => void accountQuery.refetch()}
+      >
+        <ActionIcon name="refresh" />
+        {accountQuery.isFetching ? "Retrying…" : "Retry"}
+      </button>
+    </section>
+  );
 
   return (
     <AppShell
@@ -151,12 +164,12 @@ function App() {
           <p role="alert">We couldn’t complete sign-in. Please try again.</p>
           <a className="workspace-link" href="/">Return to the homepage</a>
         </section>
-      ) : waitingForDatabase ? (
+      ) : loadingWorkspace ? (
         <WorkspaceLoading />
       ) : needsOnboarding && userId ? (
         <AccountOnboardingPanel userId={userId} checkingAccess={accountQuery.isFetching}
           onCheckAccess={() => void accountQuery.refetch()} />
-      ) : (!signedIn || !isRedirecting) && (
+      ) : accountQuery.isLoadingError ? workspaceError : (!signedIn || !isRedirecting) && (
         <Suspense fallback={<LoadingStatus>Loading page...</LoadingStatus>}>
         <Routes>
           <Route element={<WorkspaceAccess signedIn={signedIn} homePath={homePath} signIn={(
@@ -181,22 +194,7 @@ function App() {
                 </div>
               </section>
           )} />}>
-            <Route path="/" element={loadingWorkspace
-              ? <WorkspaceLoading />
-              : accountQuery.isError
-                ? <section className="workspace-panel space-y-3">
-                    <h1 className="page-title">Unable to load your workspace</h1>
-                    <p role="alert">We couldn’t load your account. Please try again.</p>
-                    <button
-                      type="button"
-                      disabled={accountQuery.isFetching}
-                      onClick={() => void accountQuery.refetch()}
-                    >
-                      <ActionIcon name="refresh" />
-                      {accountQuery.isFetching ? "Retrying…" : "Retry"}
-                    </button>
-                  </section>
-                : <Navigate to={homePath} replace />} />
+            <Route path="/" element={accountQuery.isError ? workspaceError : <Navigate to={homePath} replace />} />
             <Route path="/my-referrals" element={<MyReferralsPage />} />
             <Route path="/my-referrals/:publicId" element={<MyReferralDetailsPage userId={userId} />} />
             <Route path="/my-appointments" element={<MyAppointmentsPage userId={userId} />} />
