@@ -121,3 +121,66 @@ test("server-denied patient and booking views do not expose records or creation 
   await expect(page.getByRole("button", { name: "Create appointment", exact: true })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
+
+const patientPage = {
+  items: [{ publicId: "22222222-2222-4222-8222-222222222222", firstName: "Avery", lastName: "Sample", dateOfBirth: "1990-01-01" }],
+  page: 1, pageSize: 20, totalCount: 1, hasMore: false,
+};
+
+test("a page waits for the hosted database to wake up instead of showing an error", async ({ page }) => {
+  let awake = false;
+  let accountReads = 0;
+  await page.clock.install();
+  await page.route(url => url.pathname.startsWith("/api/"), route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/me") accountReads++;
+    if (!awake) return route.fulfill({ status: 500, json: {} });
+    if (path === "/api/me") return route.fulfill({ json: account });
+    if (path === "/api/appointments/needs-attention/count") return route.fulfill({ json: { count: 0 } });
+    if (path === "/api/patients/search") return route.fulfill({ json: patientPage });
+    return route.fulfill({ status: 404 });
+  });
+
+  await page.goto("/patients");
+  const waiting = page.getByRole("status").filter({ hasText: "may take about a minute to wake up" });
+  await expect(waiting).toBeVisible();
+  // Step through a minute, letting each retry reach the server before moving on.
+  for (let elapsed = 0; elapsed < 60; elapsed += 10) {
+    const previousReads = accountReads;
+    await page.clock.runFor(10_000);
+    await expect.poll(() => accountReads).toBeGreaterThan(previousReads);
+    await expect(waiting).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  }
+
+  awake = true;
+  await page.clock.runFor(5_000);
+  await expect(page.getByRole("cell", { name: "Avery", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/patients$/);
+});
+
+test("the workspace stops waiting after about two minutes and can be retried", async ({ page }) => {
+  let awake = false;
+  await page.clock.install();
+  await page.route(url => url.pathname.startsWith("/api/"), route => {
+    const path = new URL(route.request().url()).pathname;
+    if (!awake) return route.fulfill({ status: 500, json: {} });
+    if (path === "/api/me") return route.fulfill({ json: account });
+    if (path === "/api/appointments/needs-attention/count") return route.fulfill({ json: { count: 0 } });
+    if (path === "/api/referrals/search") return route.fulfill({ json: { items: [], page: 1, pageSize: 10, totalCount: 0, hasMore: false } });
+    return route.fulfill({ status: 404 });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("status").filter({ hasText: "may take about a minute to wake up" })).toBeVisible();
+  // Each retry is scheduled only after the previous response arrives.
+  await expect(async () => {
+    await page.clock.runFor(10_000);
+    await expect(page.getByRole("heading", { name: "Unable to load your workspace" })).toBeVisible({ timeout: 100 });
+  }).toPass({ intervals: [50], timeout: 25_000 });
+
+  awake = true;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByText("No referrals on this page.", { exact: true })).toBeVisible();
+});

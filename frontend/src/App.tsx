@@ -56,6 +56,13 @@ function WorkspaceAccess({ signedIn, signIn, homePath }: {
   return signedIn ? <Outlet /> : signIn;
 }
 
+function WorkspaceLoading() {
+  return <LoadingStatus>
+    Loading your workspace…
+    <span className="block text-sm">If the hosted demo has been idle, Azure SQL may take about a minute to wake up.</span>
+  </LoadingStatus>;
+}
+
 function App() {
   const { isLoading, isAuthenticated, error, user, loginWithRedirect, logout } =
     useAuth0();
@@ -118,6 +125,8 @@ function App() {
   const accountQuery = useReferralAccount(userId);
   const account = accountQuery.isSuccess ? accountQuery.data.account : undefined;
   const loadingWorkspace = accountQuery.isPending;
+  // Hold every page back while the account request is being retried.
+  const waitingForDatabase = loadingWorkspace && accountQuery.failureCount > 0;
   const needsOnboarding = signedIn && !isRedirecting && accountQuery.isError
     && accountQuery.error instanceof ReferralRequestError && accountQuery.error.status === 403;
   const patientOnly = Boolean(account?.patientPublicId && !account.isAdministrator && account.memberships.length === 0);
@@ -142,6 +151,8 @@ function App() {
           <p role="alert">We couldn’t complete sign-in. Please try again.</p>
           <a className="workspace-link" href="/">Return to the homepage</a>
         </section>
+      ) : waitingForDatabase ? (
+        <WorkspaceLoading />
       ) : needsOnboarding && userId ? (
         <AccountOnboardingPanel userId={userId} checkingAccess={accountQuery.isFetching}
           onCheckAccess={() => void accountQuery.refetch()} />
@@ -171,10 +182,7 @@ function App() {
               </section>
           )} />}>
             <Route path="/" element={loadingWorkspace
-              ? <LoadingStatus>
-                  Loading your workspace…
-                  <span className="block text-sm">If the hosted demo has been idle, Azure SQL may take about a minute to wake up.</span>
-                </LoadingStatus>
+              ? <WorkspaceLoading />
               : accountQuery.isError
                 ? <section className="workspace-panel space-y-3">
                     <h1 className="page-title">Unable to load your workspace</h1>
