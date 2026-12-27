@@ -1,0 +1,33 @@
+info:
+  name: Search patients
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/patients/search"
+  body:
+    type: json
+    data: |-
+      {
+        "lastName": "{{patientLastName}}",
+        "page": 1
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("only the new patient matches", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().totalCount).to.equal(1);
+          expect(res.getBody().items[0].publicId).to.equal(bru.getVar("patientId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

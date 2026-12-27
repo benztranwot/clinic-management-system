@@ -1,0 +1,25 @@
+info:
+  name: Check the new time
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/appointments/{{directAppointmentId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the visit has the second time", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(Date.parse(res.getBody().startUtc)).to.equal(Date.parse(bru.getVar("secondStart")));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

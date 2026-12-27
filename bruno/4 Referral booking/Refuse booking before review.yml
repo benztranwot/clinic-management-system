@@ -1,0 +1,31 @@
+info:
+  name: Refuse booking before review
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/referrals/{{referralId}}/appointments"
+  body:
+    type: json
+    data: |-
+      {
+        "startUtc": "{{firstStart}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the referral must be reviewed first", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(res.getBody().code).to.equal("referral_not_ready");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

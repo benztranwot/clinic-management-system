@@ -1,0 +1,39 @@
+info:
+  name: Find open times
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/referrals/{{referralId}}/booking-availability?providerPublicId={{referralProviderId}}"
+  params:
+    - name: providerPublicId
+      value: "{{referralProviderId}}"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Clear times saved by an earlier run so this check only passes with fresh ones.
+        bru.deleteVar("referralStart");
+    - type: after-response
+      code: |-
+        const slots = res.getStatus() === 200 ? res.getBody().days.flatMap((day) => day.slots) : [];
+        if (slots.length > 0) {
+          bru.setVar("referralStart", slots[0].startUtc);
+        }
+    - type: tests
+      code: |-
+        test("an open time is available", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(bru.getVar("referralStart")).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

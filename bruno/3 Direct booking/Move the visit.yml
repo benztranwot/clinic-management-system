@@ -1,0 +1,31 @@
+info:
+  name: Move the visit
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/appointments/{{directAppointmentId}}/reschedule"
+  body:
+    type: json
+    data: |-
+      {
+        "expectedStartUtc": "{{firstStart}}",
+        "startUtc": "{{secondStart}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the visit moves to the second time", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

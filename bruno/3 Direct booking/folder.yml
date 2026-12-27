@@ -1,0 +1,7 @@
+info:
+  name: 3 Direct booking
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit

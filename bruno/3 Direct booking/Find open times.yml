@@ -1,0 +1,45 @@
+info:
+  name: Find open times
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/appointments/booking-availability?providerPublicId={{directProviderId}}&clinicalServicePublicId={{directServiceId}}"
+  params:
+    - name: providerPublicId
+      value: "{{directProviderId}}"
+      type: query
+    - name: clinicalServicePublicId
+      value: "{{directServiceId}}"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Clear times saved by an earlier run so this check only passes with fresh ones.
+        bru.deleteVar("firstStart");
+        bru.deleteVar("secondStart");
+    - type: after-response
+      code: |-
+        const slots = res.getStatus() === 200 ? res.getBody().days.flatMap((day) => day.slots) : [];
+        if (slots.length > 1) {
+          bru.setVar("firstStart", slots[0].startUtc);
+          bru.setVar("secondStart", slots[1].startUtc);
+        }
+    - type: tests
+      code: |-
+        test("two open times are available", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(bru.getVar("firstStart")).to.be.a("string");
+          expect(bru.getVar("secondStart")).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
