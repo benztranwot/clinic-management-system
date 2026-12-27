@@ -17,6 +17,11 @@ http:
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        // Clear times saved by an earlier run so this check only passes with fresh ones.
+        bru.deleteVar("firstStart");
+        bru.deleteVar("secondStart");
     - type: after-response
       code: |-
         const slots = res.getStatus() === 200 ? res.getBody().days.flatMap((day) => day.slots) : [];
