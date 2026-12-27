@@ -56,6 +56,13 @@ function WorkspaceAccess({ signedIn, signIn, homePath }: {
   return signedIn ? <Outlet /> : signIn;
 }
 
+function WorkspaceLoading() {
+  return <LoadingStatus>
+    Loading your workspace…
+    <span className="block text-sm">If the hosted demo has been idle, Azure SQL may take about a minute to wake up.</span>
+  </LoadingStatus>;
+}
+
 function App() {
   const { isLoading, isAuthenticated, error, user, loginWithRedirect, logout } =
     useAuth0();
@@ -117,11 +124,26 @@ function App() {
   const userId = signedIn && !isRedirecting ? user?.sub : undefined;
   const accountQuery = useReferralAccount(userId);
   const account = accountQuery.isSuccess ? accountQuery.data.account : undefined;
-  const loadingWorkspace = accountQuery.isPending;
+  // Open pages only after the first account response, so a retry never removes a page in use.
+  const loadingWorkspace = Boolean(userId) && accountQuery.isPending;
   const needsOnboarding = signedIn && !isRedirecting && accountQuery.isError
     && accountQuery.error instanceof ReferralRequestError && accountQuery.error.status === 403;
   const patientOnly = Boolean(account?.patientPublicId && !account.isAdministrator && account.memberships.length === 0);
   const homePath = accountQuery.isSuccess ? (patientOnly ? "/my-referrals" : "/referrals") : "/";
+  const workspaceError = (
+    <section className="workspace-panel space-y-3">
+      <h1 className="page-title">Unable to load your workspace</h1>
+      <p role="alert">We couldn’t load your account. Please try again.</p>
+      <button
+        type="button"
+        disabled={accountQuery.isFetching}
+        onClick={() => void accountQuery.refetch()}
+      >
+        <ActionIcon name="refresh" />
+        {accountQuery.isFetching ? "Retrying…" : "Retry"}
+      </button>
+    </section>
+  );
 
   return (
     <AppShell
@@ -142,10 +164,12 @@ function App() {
           <p role="alert">We couldn’t complete sign-in. Please try again.</p>
           <a className="workspace-link" href="/">Return to the homepage</a>
         </section>
+      ) : loadingWorkspace ? (
+        <WorkspaceLoading />
       ) : needsOnboarding && userId ? (
         <AccountOnboardingPanel userId={userId} checkingAccess={accountQuery.isFetching}
           onCheckAccess={() => void accountQuery.refetch()} />
-      ) : (!signedIn || !isRedirecting) && (
+      ) : accountQuery.isLoadingError ? workspaceError : (!signedIn || !isRedirecting) && (
         <Suspense fallback={<LoadingStatus>Loading page...</LoadingStatus>}>
         <Routes>
           <Route element={<WorkspaceAccess signedIn={signedIn} homePath={homePath} signIn={(
@@ -170,25 +194,7 @@ function App() {
                 </div>
               </section>
           )} />}>
-            <Route path="/" element={loadingWorkspace
-              ? <LoadingStatus>
-                  Loading your workspace…
-                  <span className="block text-sm">If the hosted demo has been idle, Azure SQL may take about a minute to wake up.</span>
-                </LoadingStatus>
-              : accountQuery.isError
-                ? <section className="workspace-panel space-y-3">
-                    <h1 className="page-title">Unable to load your workspace</h1>
-                    <p role="alert">We couldn’t load your account. Please try again.</p>
-                    <button
-                      type="button"
-                      disabled={accountQuery.isFetching}
-                      onClick={() => void accountQuery.refetch()}
-                    >
-                      <ActionIcon name="refresh" />
-                      {accountQuery.isFetching ? "Retrying…" : "Retry"}
-                    </button>
-                  </section>
-                : <Navigate to={homePath} replace />} />
+            <Route path="/" element={accountQuery.isError ? workspaceError : <Navigate to={homePath} replace />} />
             <Route path="/my-referrals" element={<MyReferralsPage />} />
             <Route path="/my-referrals/:publicId" element={<MyReferralDetailsPage userId={userId} />} />
             <Route path="/my-appointments" element={<MyAppointmentsPage userId={userId} />} />
